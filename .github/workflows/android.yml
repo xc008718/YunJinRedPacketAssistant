@@ -1,1 +1,48 @@
+name: Build YunJin APK
 
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'YunJinRedPacketAssistant_Source_v2.zip'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Unzip source
+        run: |
+          mkdir -p source
+          unzip -q YunJinRedPacketAssistant_Source_v2.zip -d source
+          find source -name gradlew -type f
+
+      - name: Build APK
+        run: |
+          GRADLEW=$(find source -name gradlew -type f | head -n 1)
+          if [ -z "$GRADLEW" ]; then
+            echo "没有找到 Gradle Wrapper"
+            exit 1
+          fi
+          chmod +x "$GRADLEW"
+          cd "$(dirname "$GRADLEW")"
+          ./gradlew :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: YunJin-RedPacket-Assistant-APK
+          path: source/**/app/build/outputs/apk/debug/app-debug.apk
